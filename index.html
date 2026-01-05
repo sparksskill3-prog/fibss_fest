@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chicken Road Championship</title>
+    <style>
+        :root {
+            --primary: #FFD700;
+            --secondary: #2E7D32;
+            --danger: #D32F2F;
+            --dark: #212121;
+            --light: #f5f5f5;
+            --font-main: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: #1a1a1a;
+            color: var(--light);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        /* Developer Footer */
+        .dev-footer {
+            position: absolute;
+            bottom: 5px;
+            right: 15px;
+            font-size: 0.8rem;
+            color: #888;
+            pointer-events: none;
+            z-index: 100;
+            font-family: monospace;
+        }
+
+        #game-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            aspect-ratio: 3/4;
+            background: #87CEEB;
+            border: 4px solid var(--dark);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Screens */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(18, 18, 18, 0.96);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            text-align: center;
+            transition: opacity 0.3s;
+            z-index: 20;
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        h1 {
+            color: var(--primary);
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px #000;
+        }
+
+        h2 { color: #fff; margin-bottom: 15px; }
+        
+        .rules-box {
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: left;
+            margin-bottom: 20px;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            border-left: 4px solid var(--primary);
+        }
+
+        /* Inputs & Buttons */
+        input[type="text"] {
+            padding: 12px;
+            font-size: 1.1rem;
+            border-radius: 4px;
+            border: 2px solid var(--primary);
+            background: #333;
+            color: white;
+            text-align: center;
+            width: 90%;
+            max-width: 280px;
+            margin-bottom: 20px;
+            outline: none;
+            transition: box-shadow 0.2s;
+        }
+
+        input[type="text"]:focus {
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--primary), #FBC02D);
+            color: var(--dark);
+            border: none;
+            padding: 12px 35px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.2s;
+            box-shadow: 0 4px 0 #F57F17;
+        }
+
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        /* Session Progress Bar */
+        .player-badge {
+            background: var(--dark);
+            padding: 5px 15px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            font-weight: bold;
+            border: 1px solid var(--primary);
+        }
+
+        /* Leaderboard Styles */
+        .crown-display {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            animation: bounce 2s infinite;
+        }
+
+        .winner-card {
+            background: linear-gradient(to right, #FFD700, #FFF176);
+            color: #333;
+            padding: 15px 30px;
+            border-radius: 10px;
+            margin: 15px 0 25px 0;
+            box-shadow: 0 5px 15px rgba(255, 215, 0, 0.4);
+        }
+
+        .lucky-text {
+            color: #D32F2F;
+            font-size: 0.8rem;
+            font-style: italic;
+            margin-top: -10px;
+            margin-bottom: 10px;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        .leaderboard-list {
+            list-style: none;
+            width: 100%;
+            max-width: 320px;
+            margin-bottom: 20px;
+            max-height: 40%;
+            overflow-y: auto;
+        }
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            background: rgba(255,255,255,0.05);
+            margin-bottom: 5px;
+            border-radius: 4px;
+        }
+        .leaderboard-item:first-child {
+            background: rgba(255, 215, 0, 0.2);
+            font-weight: bold;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
+            40% {transform: translateY(-10px);}
+            60% {transform: translateY(-5px);}
+        }
+
+        /* HUD */
+        #hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+            z-index: 5;
+        }
+        .hud-text {
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 1rem;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        /* Mobile Controls */
+        #mobile-controls {
+            display: none;
+            position: absolute;
+            bottom: 10px;
+            left: 0;
+            width: 100%;
+            height: 120px;
+            pointer-events: none;
+            z-index: 5;
+        }
+        .d-pad-btn {
+            position: absolute;
+            width: 55px;
+            height: 55px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            pointer-events: auto;
+            border: 2px solid rgba(255,255,255,0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: white;
+        }
+        .d-pad-btn:active { background: rgba(255,255,255,0.5); }
+        .btn-up { top: 0; left: 50%; transform: translateX(-50%); }
+        .btn-down { bottom: 0; left: 50%; transform: translateX(-50%); }
+        .btn-left { top: 50%; left: 15px; transform: translateY(-50%); }
+        .btn-right { top: 50%; right: 15px; transform: translateY(-50%); }
+
+        @media (hover: none) and (pointer: coarse) {
+            #mobile-controls { display: block; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dev-footer">developed by Pawan</div>
+
+    <div id="game-wrapper">
+        <canvas id="gameCanvas" width="600" height="800"></canvas>
+
+        <!-- HUD -->
+        <div id="hud" class="hidden">
+            <div class="hud-text">Player: <span id="hud-name">P1</span></div>
+            <div class="hud-text">Score: <span id="hud-score">0</span></div>
+        </div>
+
+        <!-- 1. Rules Screen -->
+        <div id="rules-screen" class="screen">
+            <h1>Chicken Road</h1>
+            <div class="rules-box">
+                <p><strong>📜 How to Play:</strong></p>
+                <p>1. Cross the busy roads to reach the other side.</p>
+                <p>2. Every safe crossing earns you points.</p>
+                <p>3. Avoid the cars and buses!</p>
+                <p>4. 10 Players will play in a session.</p>
+                <p>5. Highest score wins. Ties are broken by luck!</p>
+            </div>
+            <button class="btn" id="start-session-btn">Start Session</button>
+        </div>
+
+        <!-- 2. Player Name Entry Screen -->
+        <div id="name-screen" class="screen hidden">
+            <div class="player-badge">Turn <span id="turn-number">1</span> / 10</div>
+            <h2>Enter Player Name</h2>
+            <input type="text" id="player-name-input" placeholder="Name..." maxlength="10">
+            <button class="btn" id="play-btn">Play Now</button>
+        </div>
+
+        <!-- 3. Game Over / Transition Screen -->
+        <div id="transition-screen" class="screen hidden">
+            <h1>Turn Over!</h1>
+            <h2>Score: <span id="prev-score" style="color:var(--primary)">0</span></h2>
+            <p id="next-player-msg">Pass the device to the next player.</p>
+            <button class="btn" id="next-player-btn">Next Player</button>
+        </div>
+
+        <!-- 4. Final Leaderboard Screen -->
+        <div id="leaderboard-screen" class="screen hidden">
+            <div class="crown-display">👑</div>
+            <h1>Session Results</h1>
+            
+            <div class="winner-card">
+                <p style="font-size: 0.9rem; color:#555; margin-bottom:5px">WINNER</p>
+                <h2 id="winner-name">Player Name</h2>
+                <p id="winner-score" style="font-weight:bold">100 pts</p>
+                <p id="lucky-winner-text" class="lucky-text">(Win by Luck!)</p>
+            </div>
+
+            <ul class="leaderboard-list" id="leaderboard-list"></ul>
+
+            <button class="btn" id="reset-session-btn">Start New Session</button>
+        </div>
+
+        <!-- Mobile Controls -->
+        <div id="mobile-controls">
+            <div class="d-pad-btn btn-up" data-dir="up">▲</div>
+            <div class="d-pad-btn btn-down" data-dir="down">▼</div>
+            <div class="d-pad-btn btn-left" data-dir="left">◀</div>
+            <div class="d-pad-btn btn-right" data-dir="right">▶</div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * GAME ENGINE & LOGIC
+         */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        const GRID_SIZE = 50;
+        const COLS = 12;
+        const ROWS = 16;
+        
+        // Session State
+        let session = {
+            players: [], 
+            currentPlayerIndex: 0,
+            totalPlayers: 10
+        };
+
+        let gameState = {
+            isPlaying: false,
+            score: 0,
+            playerName: "Player"
+        };
+
+        let chicken = { 
+            x: 6, y: 15, 
+            screenX: 300, screenY: 750, 
+            targetX: 300, targetY: 750, 
+            isMoving: false, dir: 'up' 
+        };
+        
+        let cars = [];
+        let lanes = [];
+        let particles = [];
+        let audioCtx;
+
+        // Init Audio
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        
+        function playSound(type) {
+            if (!audioCtx) audioCtx = new AudioContext();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+            if (type === 'jump') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(300, now);
+                osc.frequency.linearRampToValueAtTime(500, now + 0.1);
+                gainNode.gain.setValueAtTime(0.2, now);
+                gainNode.gain.linearRampToValueAtTime(0.01, now + 0.1);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            } else if (type === 'hit') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(50, now + 0.3);
+                gainNode.gain.setValueAtTime(0.4, now);
+                gainNode.gain.linearRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'win') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(400, now);
+                osc.frequency.linearRampToValueAtTime(800, now + 0.2);
+                gainNode.gain.setValueAtTime(0.3, now);
+                gainNode.gain.linearRampToValueAtTime(0.01, now + 0.4);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            }
+        }
+
+        /**
+         * SCREEN FLOW MANAGEMENT
+         */
+        function startSession() {
+            session.players = [];
+            session.currentPlayerIndex = 0;
+            document.getElementById('rules-screen').classList.add('hidden');
+            showNameEntry();
+        }
+
+        function showNameEntry() {
+            const idx = session.currentPlayerIndex + 1;
+            document.getElementById('turn-number').innerText = idx;
+            document.getElementById('player-name-input').value = "";
+            document.getElementById('name-screen').classList.remove('hidden');
+        }
+
+        function startGame() {
+            const name = document.getElementById('player-name-input').value.trim() || Player ${session.currentPlayerIndex + 1};
+            gameState.playerName = name;
+            gameState.score = 0;
+            gameState.isPlaying = true;
+            
+            chicken = { x: 6, y: 15, screenX: 300, screenY: 750, targetX: 300, targetY: 750, isMoving: false, dir: 'up' };
+            particles = [];
+            generateLevel(gameState.score);
+            
+            document.getElementById('name-screen').classList.add('hidden');
+            document.getElementById('hud').classList.remove('hidden');
+            document.getElementById('hud-name').innerText = name;
+            document.getElementById('hud-score').innerText = "0";
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        function handleGameOver() {
+            gameState.isPlaying = false;
+            playSound('hit');
+            
+            for(let i=0; i<15; i++) {
+                particles.push({
+                    x: chicken.screenX + GRID_SIZE/2,
+                    y: chicken.screenY + GRID_SIZE/2,
+                    vx: (Math.random() - 0.5) * 10,
+                    vy: (Math.random() - 0.5) * 10,
+                    life: 1.0,
+                    color: '#fff',
+                    type: 'smoke'
+                });
+            }
+
+            session.players.push({ name: gameState.playerName, score: gameState.score });
+
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('prev-score').innerText = gameState.score;
+
+            session.currentPlayerIndex++;
+
+            if (session.currentPlayerIndex < session.totalPlayers) {
+                setTimeout(() => {
+                    document.getElementById('transition-screen').classList.remove('hidden');
+                }, 1000);
+            } else {
+                setTimeout(() => {
+                    showFinalLeaderboard();
+                }, 1000);
+            }
+        }
+
+        function nextPlayer() {
+            document.getElementById('transition-screen').classList.add('hidden');
+            showNameEntry();
+        }
+
+        function showFinalLeaderboard() {
+            document.getElementById('transition-screen').classList.add('hidden');
+            
+            session.players.sort((a, b) => b.score - a.score);
+            
+            const topScore = session.players[0].score;
+            const winners = session.players.filter(p => p.score === topScore);
+            let winner = winners[0];
+            let isLuckyWin = false;
+
+            if (winners.length > 1) {
+                winner = winners[Math.floor(Math.random() * winners.length)];
+                isLuckyWin = true;
+            }
+
+            document.getElementById('winner-name').innerText = winner.name;
+            document.getElementById('winner-score').innerText = winner.score + " pts";
+            
+            const luckyText = document.getElementById('lucky-winner-text');
+            luckyText.style.opacity = isLuckyWin ? '1' : '0';
+
+            const list = document.getElementById('leaderboard-list');
+            list.innerHTML = '';
+
+            session.players.forEach((p, i) => {
+                const li = document.createElement('li');
+                li.className = 'leaderboard-item';
+                let icon = i === 0 ? '👑' : (i + 1) + '.';
+                li.innerHTML = `
+                    <span style="width:30px">${icon}</span>
+                    <span style="flex-grow:1; text-align:left;">${p.name}</span>
+                    <span>${p.score}</span>
+                `;
+                list.appendChild(li);
+            });
+
+            document.getElementById('leaderboard-screen').classList.remove('hidden');
+        }
+
+        function resetSession() {
+            document.getElementById('leaderboard-screen').classList.add('hidden');
+            startSession();
+        }
+
+        /**
+         * GAMEPLAY LOGIC
+         */
+        function generateLevel(score) {
+            cars = [];
+            lanes = [];
+            
+            let difficulty = 1 + (score * 0.05);
+            if (difficulty > 2.5) difficulty = 2.5;
+
+            const minSpeed = 1.5 * difficulty;
+            const maxSpeed = 3.5 * difficulty; 
+            const roadChance = 0.3 + (difficulty * 0.2);
+
+            for (let r = 0; r < ROWS; r++) {
+                if (r >= 14) {
+                    lanes.push({ type: 'grass' });
+                } else {
+                    const isRoad = Math.random() < roadChance;
+                    if (isRoad) {
+                        const speed = (Math.random() * (maxSpeed - minSpeed) + minSpeed);
+                        const direction = Math.random() > 0.5 ? 1 : -1;
+                        lanes.push({ type: 'road', speed: speed * direction });
+                    } else {
+                        lanes.push({ type: 'grass' });
+                    }
+                }
+                
+                if (lanes[r].type === 'road') {
+                    const minCars = 1;
+                    const maxCars = Math.floor(1 + difficulty); 
+                    const density = Math.floor(Math.random() * (maxCars - minCars + 1)) + minCars;
+                    
+                    for (let c = 0; c < density; c++) {
+                        const gap = canvas.width / density;
+                        const isBus = Math.random() > 0.7; 
+                        cars.push({
+                            x: (c * gap) + (Math.random() * 50),
+                            y: r * GRID_SIZE,
+                            w: GRID_SIZE * (isBus ? 2.0 : (Math.random() * 0.3 + 1.1)),
+                            h: GRID_SIZE * 0.85,
+                            speed: lanes[r].speed,
+                            color: getRandomCarColor(),
+                            type: isBus ? 'bus' : 'sedan'
+                        });
+                    }
+                }
+            }
+        }
+
+        function getRandomCarColor() {
+            const colors = [
+                {main: '#D32F2F', shadow: '#B71C1C'}, 
+                {main: '#1976D2', shadow: '#0D47A1'}, 
+                {main: '#388E3C', shadow: '#1B5E20'}, 
+                {main: '#FBC02D', shadow: '#F57F17'}, 
+                {main: '#5D4037', shadow: '#3E2723'}, 
+                {main: '#7B1FA2', shadow: '#4A148C'}  
+            ];
+            return colors[Math.floor(Math.random() * colors.length)];
+        }
+
+        // Spawn shiny feathers
+        function spawnFeathers(x, y, dir) {
+            // Spawn 3 feathers
+            for(let i=0; i<3; i++) {
+                particles.push({
+                    x: x + GRID_SIZE/2,
+                    y: y + GRID_SIZE/2,
+                    vx: (Math.random() - 0.5) * 2 - (dir === 'right' ? 2 : (dir === 'left' ? -2 : 0)), // Opposite momentum
+                    vy: (Math.random() - 0.5) * 2 - (dir === 'down' ? 2 : (dir === 'up' ? -2 : 0)),
+                    rotation: Math.random() * Math.PI * 2,
+                    rotationSpeed: (Math.random() - 0.5) * 0.2,
+                    life: 1.0,
+                    type: 'feather'
+                });
+            }
+        }
+
+        function updatePhysics() {
+            if (chicken.isMoving) {
+                const dx = chicken.targetX - chicken.screenX;
+                const dy = chicken.targetY - chicken.screenY;
+                
+                if (Math.abs(dx) < 2 && Math.abs(dy) < 2) {
+                    chicken.screenX = chicken.targetX;
+                    chicken.screenY = chicken.targetY;
+                    chicken.isMoving = false;
+                } else {
+                    chicken.screenX += dx * 0.3; 
+                    chicken.screenY += dy * 0.3;
+                }
+            }
+
+            cars.forEach(car => {
+                car.x += car.speed;
+                if (car.speed > 0 && car.x > canvas.width) {
+                    car.x = -car.w;
+                } else if (car.speed < 0 && car.x + car.w < 0) {
+                    car.x = canvas.width;
+                }
+            });
+
+            const padding = 12; 
+            const cx = chicken.screenX + padding;
+            const cy = chicken.screenY + padding;
+            const cw = GRID_SIZE - (padding*2);
+            const ch = GRID_SIZE - (padding*2);
+
+            for (let car of cars) {
+                const carPadding = 5;
+                if (
+                    cx < car.x + car.w - carPadding &&
+                    cx + cw > car.x + carPadding &&
+                    cy < car.y + car.h - carPadding &&
+                    cy + ch > car.y + carPadding
+                ) {
+                    handleGameOver();
+                    return;
+                }
+            }
+
+            if (chicken.y === 0 && !chicken.isMoving) {
+                gameState.score += 1; 
+                document.getElementById('hud-score').innerText = gameState.score;
+                playSound('win');
+                
+                chicken.x = 6;
+                chicken.y = 15;
+                chicken.screenX = 6 * GRID_SIZE;
+                chicken.screenY = 15 * GRID_SIZE;
+                chicken.targetX = 6 * GRID_SIZE;
+                chicken.targetY = 15 * GRID_SIZE;
+                chicken.isMoving = false;
+
+                generateLevel(gameState.score);
+            }
+
+            // Particle Updates
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                p.life -= 0.02;
+
+                if (p.type === 'feather') {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.1; // Gravity
+                    p.rotation += p.rotationSpeed;
+                } else {
+                    // Smoke/Explosion
+                    p.x += p.vx;
+                    p.y += p.vy;
+                }
+
+                if(p.life <= 0) particles.splice(i, 1);
+            }
+        }
+
+        function moveChicken(dx, dy) {
+            if (!gameState.isPlaying || chicken.isMoving) return;
+            const nextX = chicken.x + dx;
+            const nextY = chicken.y + dy;
+
+            if (nextX < 0 || nextX >= COLS || nextY < 0 || nextY >= ROWS) return;
+
+            chicken.isMoving = true;
+            chicken.x = nextX;
+            chicken.y = nextY;
+            chicken.targetX = nextX * GRID_SIZE;
+            chicken.targetY = nextY * GRID_SIZE;
+            
+            let dir = 'up';
+            if(dy < 0) dir = 'up';
+            if(dy > 0) dir = 'down';
+            if(dx < 0) dir = 'left';
+            if(dx > 0) dir = 'right';
+            chicken.dir = dir;
+
+            // Spawn Feathers
+            spawnFeathers(chicken.screenX, chicken.screenY, dir);
+
+            playSound('jump');
+        }
+
+        /**
+         * DRAWING
+         */
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            lanes.forEach((lane, i) => {
+                const y = i * GRID_SIZE;
+                if (lane.type === 'grass') {
+                    drawRealGrass(y, i);
+                } else {
+                    drawRoad(y);
+                }
+            });
+
+            ctx.fillStyle = 'rgba(76, 175, 80, 0.4)';
+            ctx.fillRect(0, 14 * GRID_SIZE, canvas.width, 2 * GRID_SIZE);
+            ctx.fillStyle = 'rgba(255, 193, 7, 0.4)';
+            ctx.fillRect(0, 0, canvas.width, GRID_SIZE);
+
+            cars.forEach(car => {
+                drawRealCar(car);
+            });
+
+            // Draw Particles
+            particles.forEach(p => {
+                if (p.type === 'feather') {
+                    drawFeather(p);
+                } else {
+                    ctx.fillStyle = p.color;
+                    ctx.globalAlpha = p.life;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 4, 0, Math.PI*2);
+                    ctx.fill();
+                    ctx.globalAlpha = 1.0;
+                }
+            });
+
+            drawRealChicken();
+        }
+
+        function drawFeather(p) {
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rotation);
+            ctx.globalAlpha = p.life;
+            ctx.globalCompositeOperation = 'lighter'; // Make it shiny
+
+            // Feather Shape
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 8, 3, 0, 0, Math.PI * 2);
+            
+            // Shiny Gradient
+            let grad = ctx.createRadialGradient(0, 0, 1, 0, 0, 8);
+            grad.addColorStop(0, '#FFFFFF');
+            grad.addColorStop(0.4, '#FFEB3B');
+            grad.addColorStop(1, 'rgba(255, 193, 7, 0)');
+            
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            // Center spine
+            ctx.strokeStyle = '#FFF';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(-8, 0);
+            ctx.lineTo(8, 0);
+            ctx.stroke();
+
+            ctx.restore();
+            ctx.globalCompositeOperation = 'source-over';
+        }
+
+        function drawRealGrass(y, seed) {
+            const grad = ctx.createLinearGradient(0, y, 0, y + GRID_SIZE);
+            grad.addColorStop(0, '#43A047');
+            grad.addColorStop(1, '#2E7D32');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, y, canvas.width, GRID_SIZE);
+
+            ctx.strokeStyle = '#66BB6A';
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            for(let i=0; i<canvas.width; i+=8) {
+                const h = 5 + ((i + seed * 7) % 15);
+                const tilt = ((i * seed) % 10) - 5;
+                ctx.moveTo(i, y + GRID_SIZE);
+                ctx.lineTo(i + tilt, y + GRID_SIZE - h);
+            }
+            ctx.stroke();
+
+            ctx.strokeStyle = '#388E3C';
+            ctx.beginPath();
+            for(let i=4; i<canvas.width; i+=12) {
+                const h = 4 + ((i + seed * 3) % 10);
+                ctx.moveTo(i, y + GRID_SIZE);
+                ctx.lineTo(i, y + GRID_SIZE - h);
+            }
+            ctx.stroke();
+        }
+
+        function drawRoad(y) {
+            ctx.fillStyle = '#424242';
+            ctx.fillRect(0, y, canvas.width, GRID_SIZE);
+            ctx.fillStyle = '#333';
+            for(let i=0; i<canvas.width; i+=40) {
+                if(Math.random()>0.5) ctx.fillRect(i + Math.random()*10, y + Math.random()*40, 5, 5);
+            }
+            ctx.strokeStyle = '#fff';
+            ctx.globalAlpha = 0.6;
+            ctx.setLineDash([20, 20]);
+            ctx.beginPath();
+            ctx.moveTo(0, y + GRID_SIZE);
+            ctx.lineTo(canvas.width, y + GRID_SIZE);
+            ctx.stroke();
+            ctx.globalAlpha = 1.0;
+            ctx.setLineDash([]);
+        }
+
+        function drawRealCar(car) {
+            const x = car.x;
+            const y = car.y + 5;
+            const w = car.w;
+            const h = car.h - 10;
+            
+            ctx.fillStyle = 'rgba(0,0,0,0.4)';
+            ctx.beginPath();
+            ctx.roundRect(x+5, y+5, w, h, 8);
+            ctx.fill();
+
+            let grad = ctx.createLinearGradient(x, y, x, y+h);
+            grad.addColorStop(0, lighten(car.color.main, 30));
+            grad.addColorStop(0.5, car.color.main);
+            grad.addColorStop(1, car.color.shadow);
+            
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.roundRect(x, y, w, h, 8);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(100, 181, 246, 0.7)';
+            const windowH = h * 0.6;
+            const windowTop = y + 5;
+
+            if(car.type === 'sedan') {
+                ctx.fillRect(x + 10, windowTop, w - 20, windowH * 0.4);
+                ctx.fillRect(x + 10, windowTop + windowH * 0.5, w - 20, windowH * 0.3);
+            } else {
+                const busWinW = (w - 10) / 4;
+                for(let k=0; k<4; k++) {
+                    ctx.fillRect(x + 5 + (k*busWinW), windowTop, busWinW - 5, windowH);
+                }
+            }
+
+            ctx.fillStyle = '#111';
+            const wheelSize = 10;
+            const wheelY = y + h - 2;
+            ctx.beginPath();
+            ctx.ellipse(x + w - 15, wheelY, wheelSize, 4, 0, 0, Math.PI*2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(x + 15, wheelY, wheelSize, 4, 0, 0, Math.PI*2);
+            ctx.fill();
+            
+            ctx.fillStyle = '#ddd';
+            ctx.beginPath(); ctx.arc(x + w - 15, wheelY, 3, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.arc(x + 15, wheelY, 3, 0, Math.PI*2); ctx.fill();
+
+            ctx.fillStyle = '#FFEB3B';
+            const lightSide = car.speed > 0 ? x + w - 2 : x;
+            ctx.beginPath();
+            ctx.arc(lightSide, y + 12, 4, 0, Math.PI*2);
+            ctx.fill();
+        }
+
+        function lighten(color, amount) {
+            return color; 
+        }
+
+        // --- ULTRA POLISHED CHICKEN ---
+        function drawRealChicken() {
+            const cx = chicken.screenX + GRID_SIZE/2;
+            const cy = chicken.screenY + GRID_SIZE/2;
+            
+            let jumpHeight = 0;
+            let scaleX = 1;
+            let scaleY = 1;
+
+            if (chicken.isMoving) {
+                const dx = chicken.targetX - chicken.screenX;
+                const dy = chicken.targetY - chicken.screenY;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                const progress = 1 - (dist / GRID_SIZE); 
+                jumpHeight = Math.sin(progress * Math.PI) * 30;
+                
+                if (progress < 0.2 || progress > 0.😎 {
+                    scaleX = 1.25;
+                    scaleY = 0.75;
+                } else {
+                    scaleX = 0.85;
+                    scaleY = 1.15;
+                }
+            }
+
+            ctx.save();
+            ctx.translate(cx, cy);
+
+            if (chicken.dir === 'left') ctx.scale(-1, 1);
+
+            // Shadow
+            const shadowScale = 1 - (jumpHeight / 100);
+            const shadowAlpha = 0.3 - (jumpHeight / 200);
+            
+            if (shadowAlpha > 0) {
+                ctx.fillStyle = rgba(0,0,0,${shadowAlpha});
+                ctx.beginPath();
+                ctx.ellipse(0, 20, 15 * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Body Transforms
+            ctx.translate(0, -jumpHeight);
+            ctx.scale(scaleX, scaleY);
+
+            // Body - High Gloss Gradient
+            let grad = ctx.createRadialGradient(-5, 0, 2, 0, 5, 22);
+            grad.addColorStop(0, '#FFFFFF'); // Hotspot
+            grad.addColorStop(0.2, '#FFF59D'); 
+            grad.addColorStop(0.6, '#FBC02D');
+            grad.addColorStop(1, '#F57F17'); // Deep shadow
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.ellipse(0, 8, 18, 16, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // Outline
+            ctx.strokeStyle = '#E65100';
+            ctx.lineWidth = 1.5; 
+            ctx.stroke();
+
+            // Inner Body Shine
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.beginPath();
+            ctx.ellipse(-5, 5, 6, 10, 0.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Tail - Individual Feathers
+            ctx.fillStyle = '#F9A825';
+            for(let i=0; i<5; i++) {
+                ctx.beginPath();
+                ctx.moveTo(-16, -2 + i*4);
+                ctx.quadraticCurveTo(-28, -2 + i*4 - 5, -24, 4 + i*4);
+                ctx.quadraticCurveTo(-20, 6 + i*4, -16, 4 + i*4);
+                ctx.fill();
+                // Tail ridge
+                ctx.strokeStyle = '#FFF';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(-16, -2 + i*4);
+                ctx.lineTo(-24, 4 + i*4);
+                ctx.stroke();
+            }
+
+            // Wing - Detailed Feathers
+            let wingRot = 0;
+            if (chicken.isMoving) {
+                wingRot = Math.sin(Date.now() / 30) * 0.8; 
+            }
+            
+            ctx.save();
+            ctx.translate(-6, 10);
+            ctx.rotate(wingRot);
+            
+            // Wing base
+            ctx.fillStyle = '#FBC02D';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 9, 6, -0.4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Wing Feather details
+            ctx.strokeStyle = '#F9A825';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            // Curve 1
+            ctx.moveTo(2, -3);
+            ctx.quadraticCurveTo(6, -1, 8, 2);
+            // Curve 2
+            ctx.moveTo(2, 1);
+            ctx.quadraticCurveTo(5, 3, 7, 5);
+            ctx.stroke();
+            
+            ctx.restore();
+
+            // Head & Neck
+            ctx.translate(10, -4); 
+
+            // Neck
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(-4, 12);
+            ctx.quadraticCurveTo(0, 5, 4, 12);
+            ctx.fill();
+            ctx.stroke();
+
+            // Head
+            ctx.fillStyle = '#FFF176';
+            ctx.beginPath();
+            ctx.arc(0, -4, 10, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Comb - Glossy Red
+            ctx.fillStyle = '#D32F2F';
+            ctx.beginPath();
+            ctx.moveTo(-4, -12);
+            ctx.bezierCurveTo(-6, -18, -2, -20, 0, -13);
+            ctx.bezierCurveTo(2, -22, 6, -20, 4, -13);
+            ctx.bezierCurveTo(6, -18, 8, -16, 6, -10);
+            ctx.fill();
+            // Comb Highlight
+            ctx.fillStyle = 'rgba(255,100,100,0.6)';
+            ctx.beginPath();
+            ctx.arc(0, -14, 3, 0, Math.PI*2);
+            ctx.fill();
+
+            // Eye - With Glint
+            // Sclera
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(3, -4, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+            // Pupil
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(3, -4, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+            // Glint (Reflection)
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(4, -5, 0.8, 0, Math.PI*2);
+            ctx.fill();
+            
+            // Beak - 3D look
+            ctx.fillStyle = '#FF6F00';
+            ctx.beginPath();
+            ctx.moveTo(8, -2);
+            ctx.lineTo(16, 1);
+            ctx.lineTo(8, 5);
+            ctx.closePath();
+            ctx.fill();
+            // Beak Highlight ridge
+            ctx.fillStyle = '#FFB74D';
+            ctx.beginPath();
+            ctx.moveTo(8, -1);
+            ctx.lineTo(12, 0.5);
+            ctx.lineTo(8, 3);
+            ctx.fill();
+            // Beak Hole (Nare)
+            ctx.fillStyle = '#3E2723';
+            ctx.beginPath();
+            ctx.arc(9.5, 0, 0.8, 0, Math.PI*2);
+            ctx.fill();
+
+            // Wattle
+            ctx.fillStyle = '#B71C1C';
+            ctx.beginPath();
+            ctx.moveTo(8, 5);
+            ctx.bezierCurveTo(10, 10, 8, 12, 6, 8);
+            ctx.fill();
+
+            // Legs
+            if (chicken.isMoving) {
+                const legCycle = Math.sin(Date.now() / 40) * 10;
+                ctx.fillStyle = '#EF6C00';
+                ctx.strokeStyle = '#EF6C00';
+                
+                // Left Leg
+                ctx.save();
+                ctx.translate(-4, 15);
+                ctx.rotate((legCycle * Math.PI) / 180);
+                ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0, 10); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0,10); ctx.lineTo(-4, 14); ctx.lineTo(2,14); ctx.fill();
+                ctx.restore();
+
+                // Right Leg
+                ctx.save();
+                ctx.translate(4, 15);
+                ctx.rotate((-legCycle * Math.PI) / 180);
+                ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0, 10); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0,10); ctx.lineTo(-4, 14); ctx.lineTo(2,14); ctx.fill();
+                ctx.restore();
+            } else {
+                ctx.fillStyle = '#EF6C00';
+                ctx.fillRect(-5, 15, 3, 10);
+                ctx.fillRect(5, 15, 3, 10);
+                ctx.beginPath(); ctx.moveTo(-6, 25); ctx.lineTo(-10, 25); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(8, 25); ctx.lineTo(12, 25); ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        function gameLoop() {
+            if (gameState.isPlaying) {
+                updatePhysics();
+                draw();
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (!gameState.isPlaying) return;
+            switch(e.key) {
+                case 'ArrowUp': case 'w': moveChicken(0, -1); break;
+                case 'ArrowDown': case 's': moveChicken(0, 1); break;
+                case 'ArrowLeft': case 'a': moveChicken(-1, 0); break;
+                case 'ArrowRight': case 'd': moveChicken(1, 0); break;
+            }
+        });
+
+        document.querySelectorAll('.d-pad-btn').forEach(btn => {
+            btn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                const dir = btn.getAttribute('data-dir');
+                if (dir === 'up') moveChicken(0, -1);
+                if (dir === 'down') moveChicken(0, 1);
+                if (dir === 'left') moveChicken(-1, 0);
+                if (dir === 'right') moveChicken(1, 0);
+            });
+        });
+
+        document.getElementById('start-session-btn').addEventListener('click', startSession);
+        document.getElementById('play-btn').addEventListener('click', startGame);
+        document.getElementById('next-player-btn').addEventListener('click', nextPlayer);
+        document.getElementById('reset-session-btn').addEventListener('click', resetSession);
+
+    </script>
+</body>
+</html>
